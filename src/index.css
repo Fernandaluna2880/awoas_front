@@ -81,3 +81,27 @@
     @apply transition hover:bg-brand-50/40;
   }
 }
+
+/* Leaflet: mantiene el mapa debajo del navbar sticky y usa un pin propio. */
+.leaflet-container {
+  z-index: 0;
+  font-family: inherit;
+}
+
+.geotour-pin-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.geotour-pin {
+  display: flex;
+  height: 38px;
+  width: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 3px solid white;
+  background: linear-gradient(135deg, #059669, #0284c7);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.3);
+  font-size: 18px;
+}

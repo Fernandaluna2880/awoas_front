@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarCheck,
   Compass,
@@ -8,6 +8,7 @@ import {
   LogOut,
   MapPinned,
   Menu,
+  ShieldCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -24,6 +25,15 @@ export default function Navbar() {
   const { isAuthenticated, isAdmin, isUser, usuario, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const { search } = useLocation();
+
+  const pestanaAdmin = new URLSearchParams(search).get('tab') ?? 'destinos';
+  const adminLinkClass = (tab) =>
+    `rounded-lg px-3 py-2 text-sm font-semibold transition ${
+      pestanaAdmin === tab
+        ? 'bg-brand-50 text-brand-700'
+        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`;
 
   const closeMenu = () => setMobileOpen(false);
 
@@ -42,7 +52,7 @@ export default function Navbar() {
 
   const links = (
     <>
-      <NavLink to="/destinos" className={navLinkClass} onClick={closeMenu}>
+      <NavLink to="/" end className={navLinkClass} onClick={closeMenu}>
         <span className="inline-flex items-center gap-1.5">
           <MapPinned className="h-4 w-4" /> Destinos
         </span>
@@ -56,18 +66,34 @@ export default function Navbar() {
         </NavLink>
       )}
 
+      {isAuthenticated && (
+        <NavLink to="/seguridad" className={navLinkClass} onClick={closeMenu}>
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4" /> Seguridad
+          </span>
+        </NavLink>
+      )}
+
       {isAdmin && (
         <>
-          <NavLink to="/admin/destinos" className={navLinkClass} onClick={closeMenu}>
+          <Link
+            to="/admin?tab=destinos"
+            className={adminLinkClass('destinos')}
+            onClick={closeMenu}
+          >
             <span className="inline-flex items-center gap-1.5">
               <LayoutDashboard className="h-4 w-4" /> Admin destinos
             </span>
-          </NavLink>
-          <NavLink to="/admin/reservas" className={navLinkClass} onClick={closeMenu}>
+          </Link>
+          <Link
+            to="/admin?tab=reservas"
+            className={adminLinkClass('reservas')}
+            onClick={closeMenu}
+          >
             <span className="inline-flex items-center gap-1.5">
               <CalendarCheck className="h-4 w-4" /> Admin reservas
             </span>
-          </NavLink>
+          </Link>
         </>
       )}
     </>
@@ -77,7 +103,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-white/70 bg-white/85 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link
-          to="/destinos"
+          to="/"
           className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900"
           onClick={closeMenu}
         >

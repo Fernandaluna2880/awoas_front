@@ -6,20 +6,30 @@ import Register from './pages/Register';
 import Destinos from './pages/Destinos';
 import DetalleDestino from './pages/DetalleDestino';
 import MisReservas from './pages/MisReservas';
-import AdminDestinos from './pages/AdminDestinos';
-import AdminReservas from './pages/AdminReservas';
+import Verificar2FA from './pages/Verificar2FA';
+import Seguridad from './pages/Seguridad';
+import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Navigate to="/destinos" replace />} />
-
+        <Route index element={<Destinos />} />
         <Route path="destinos" element={<Destinos />} />
         <Route path="destinos/:id" element={<DetalleDestino />} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
+        <Route path="verificar-2fa" element={<Verificar2FA />} />
+
+        <Route
+          path="seguridad"
+          element={
+            <ProtectedRoute>
+              <Seguridad />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="mis-reservas"
@@ -31,22 +41,15 @@ export default function App() {
         />
 
         <Route
-          path="admin/destinos"
+          path="admin"
           element={
             <ProtectedRoute role="ROLE_ADMIN">
-              <AdminDestinos />
+              <Admin />
             </ProtectedRoute>
           }
         />
-        <Route
-          path="admin/reservas"
-          element={
-            <ProtectedRoute role="ROLE_ADMIN">
-              <AdminReservas />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="admin" element={<Navigate to="/admin/destinos" replace />} />
+        <Route path="admin/destinos" element={<Navigate to="/admin?tab=destinos" replace />} />
+        <Route path="admin/reservas" element={<Navigate to="/admin?tab=reservas" replace />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

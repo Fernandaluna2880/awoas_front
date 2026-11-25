@@ -1,10 +1,11 @@
-const currencyFormatter = new Intl.NumberFormat('es-CO', {
+const currencyFormatter = new Intl.NumberFormat('es-MX', {
   style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0,
+  currency: 'MXN',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
-const dateFormatter = new Intl.DateTimeFormat('es-CO', {
+const dateFormatter = new Intl.DateTimeFormat('es-MX', {
   day: '2-digit',
   month: 'long',
   year: 'numeric',
@@ -13,6 +14,17 @@ const dateFormatter = new Intl.DateTimeFormat('es-CO', {
 export function formatCurrency(value) {
   const number = Number(value ?? 0);
   return currencyFormatter.format(Number.isFinite(number) ? number : 0);
+}
+
+export function formatHora(value) {
+  if (!value) return '—';
+  const texto = String(value);
+  const [hora, minuto] = texto.split(':').map(Number);
+  if (!Number.isFinite(hora) || !Number.isFinite(minuto)) return texto;
+
+  const sufxo = hora >= 12 ? 'PM' : 'AM';
+  const hora12 = hora % 12 === 0 ? 12 : hora % 12;
+  return `${String(hora12).padStart(2, '0')}:${String(minuto).padStart(2, '0')} ${sufxo}`;
 }
 
 export function formatDate(value) {
@@ -32,19 +44,25 @@ export function getTodayISO() {
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
 
-export function getApiErrorMessage(error, fallback = 'Ocurrio un error inesperado') {
-  const data = error?.response?.data;
+export function getApiErrorMessage(error, fallback = 'Ocurrió un error inesperado') {
+  const errores = error?.apiErrors ?? error?.response?.data?.errors;
 
-  if (Array.isArray(data?.errors) && data.errors.length > 0) {
-    return data.errors.join('. ');
+  if (Array.isArray(errores) && errores.length > 0) {
+    return errores
+      .map((item) => (typeof item === 'string' ? item : item?.message ?? ''))
+      .filter(Boolean)
+      .join('. ');
   }
 
-  if (typeof data?.message === 'string' && data.message.trim()) {
-    return data.message;
-  }
+  const mensaje =
+    error?.apiMessage ??
+    error?.friendlyMessage ??
+    error?.response?.data?.message ??
+    error?.response?.data?.error ??
+    error?.message;
 
-  if (typeof data?.error === 'string' && data.error.trim()) {
-    return data.error;
+  if (typeof mensaje === 'string' && mensaje.trim() && mensaje !== 'Request failed with status code 401') {
+    return mensaje;
   }
 
   return fallback;
@@ -54,6 +72,8 @@ export function getEstadoClasses(estado) {
   switch (estado) {
     case 'CONFIRMADA':
       return 'bg-emerald-100 text-emerald-700';
+    case 'COMPLETADA':
+      return 'bg-sky-100 text-sky-700';
     case 'CANCELADA':
       return 'bg-rose-100 text-rose-700';
     default:

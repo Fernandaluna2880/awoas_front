@@ -7,6 +7,7 @@ import {
   Loader2,
   LockKeyhole,
   Mail,
+  Phone,
   UserPlus,
   UserRound,
 } from 'lucide-react';
@@ -16,7 +17,8 @@ import { getApiErrorMessage } from '../utils/format';
 
 const initialForm = {
   nombreCompleto: '',
-  correo: '',
+  email: '',
+  telefono: '',
   password: '',
   confirmPassword: '',
 };
@@ -58,7 +60,8 @@ export default function Register() {
     try {
       await register({
         nombreCompleto: form.nombreCompleto.trim(),
-        correo: form.correo.trim(),
+        email: form.email.trim(),
+        telefono: form.telefono.trim(),
         password: form.password,
       });
 
@@ -132,21 +135,43 @@ export default function Register() {
             </div>
 
             <div>
-              <label htmlFor="correo" className="label">
-                Correo electronico
+              <label htmlFor="email" className="label">
+                Correo electrónico
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  id="correo"
-                  name="correo"
+                  id="email"
+                  name="email"
                   type="email"
                   autoComplete="email"
                   className="input pl-10"
                   placeholder="tu@correo.com"
-                  value={form.correo}
+                  value={form.email}
                   onChange={handleChange}
                   required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="telefono" className="label">
+                Teléfono (opcional)
+              </label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="telefono"
+                  name="telefono"
+                  type="tel"
+                  autoComplete="tel"
+                  className="input pl-10"
+                  placeholder="5512345678"
+                  value={form.telefono}
+                  onChange={handleChange}
+                  minLength={7}
+                  maxLength={20}
+                  pattern="[0-9+() -]{7,20}"
                 />
               </div>
             </div>

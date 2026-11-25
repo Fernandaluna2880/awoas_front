@@ -4,6 +4,7 @@ import {
   CloudSun,
   MapPin,
   MessageSquareText,
+  Star,
   Ticket,
   Users,
 } from 'lucide-react';
@@ -12,24 +13,34 @@ import WidgetClima from './WidgetClima';
 
 export default function DestinoCard({ destino, onReservar, onVerResenas }) {
   const [mostrarClima, setMostrarClima] = useState(false);
+  const ubicacion = [destino.ciudadMunicipio, destino.estadoMexico]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <article className="card flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-40 overflow-hidden bg-gradient-to-br from-brand-500 via-teal-600 to-sky-800 p-4">
-        <div className="absolute -right-6 -top-6 h-28 w-28 rounded-full border-[12px] border-white/10" />
-        <div className="absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-white/10 blur-xl" />
-
-        <span className="badge bg-white/20 text-white backdrop-blur">
-          <MapPin className="h-3.5 w-3.5" /> Destino turistico
-        </span>
-
-        <div className="absolute bottom-4 left-4 right-4">
-          <p className="text-xs font-medium text-brand-50/90">
-            {Number(destino.latitud).toFixed(4)}, {Number(destino.longitud).toFixed(4)}
-          </p>
+      <div className="relative h-44 overflow-hidden bg-slate-200">
+        <img
+          src={destino.imagenPrincipal}
+          alt={destino.nombre}
+          className="h-full w-full object-cover transition duration-500 hover:scale-105"
+          loading="lazy"
+          onError={(evento) => {
+            evento.currentTarget.src =
+              'data:image/svg+xml;charset=UTF-8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="500"%3E%3Crect width="800" height="500" fill="%230f766e"/%3E%3C/svg%3E';
+          }}
+        />
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3">
+          <span className="badge bg-white/90 text-brand-700 shadow-sm backdrop-blur">
+            <MapPin className="h-3.5 w-3.5" /> {destino.categoria}
+          </span>
+          {destino.calificacionPromedio > 0 && (
+            <span className="badge bg-white/90 text-amber-600 shadow-sm backdrop-blur">
+              <Star className="h-3.5 w-3.5 fill-current" />
+              {Number(destino.calificacionPromedio).toFixed(1)}
+            </span>
+          )}
         </div>
-
-        <MapPin className="absolute bottom-4 right-4 h-10 w-10 text-white/30" />
       </div>
 
       <div className="flex flex-1 flex-col p-5">
@@ -38,6 +49,11 @@ export default function DestinoCard({ destino, onReservar, onVerResenas }) {
             {destino.nombre}
           </Link>
         </h3>
+
+        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-brand-600">
+          <MapPin className="h-3.5 w-3.5" /> {ubicacion || 'México'}
+        </p>
+
         <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-500">
           {destino.descripcion}
         </p>
@@ -45,18 +61,18 @@ export default function DestinoCard({ destino, onReservar, onVerResenas }) {
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-slate-50 px-3 py-2">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Precio base
+              Precio por persona
             </p>
             <p className="text-sm font-extrabold text-brand-700">
-              {formatCurrency(destino.precioBasePorPersona)}
+              {formatCurrency(destino.precioPorPersona)} MXN
             </p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-2">
             <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              <Users className="h-3 w-3" /> Capacidad
+              <Users className="h-3 w-3" /> Cupo por horario
             </p>
             <p className="text-sm font-extrabold text-slate-700">
-              {destino.capacidad} personas
+              {destino.capacidadPorHorario} personas
             </p>
           </div>
         </div>
@@ -78,7 +94,7 @@ export default function DestinoCard({ destino, onReservar, onVerResenas }) {
             onClick={() => onVerResenas?.(destino)}
             className="btn-secondary flex-1 text-xs"
           >
-            <MessageSquareText className="h-4 w-4" /> Resenas
+            <MessageSquareText className="h-4 w-4" /> Reseñas
           </button>
 
           <button

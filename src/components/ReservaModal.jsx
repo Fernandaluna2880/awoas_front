@@ -1,57 +1,142 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
   CheckCircle2,
+  Clock3,
   Loader2,
+  Ticket,
   Users,
   Wallet,
 } from 'lucide-react';
-import { reservasApi } from '../api/geotourApi';
+import { destinosApi, reservasApi } from '../api/geotourApi';
 import {
   formatCurrency,
+  formatHora,
   getApiErrorMessage,
   getTodayISO,
 } from '../utils/format';
 import Alert from './Alert';
+import Loader from './Loader';
 import Modal from './Modal';
 
-const initialForm = {
-  fechaReserva: getTodayISO(),
-  numeroAsistentes: 1,
-};
+function inicial(form, destino) {
+  return {
+    fechaReserva: form?.fechaReserva || getTodayISO(),
+    horaInicio: '',
+    numeroAsistentes: 1,
+    notasEspeciales: '',
+    destinoId: destino?.id,
+  };
+}
+
+function turnoYaPaso(hora, fecha) {
+  if (fecha !== getTodayISO()) return false;
+  const [horas = 0, minutos = 0] = String(hora).split(':').map(Number);
+  const ahora = new Date();
+  return horas * 60 + minutos <= ahora.getHours() * 60 + ahora.getMinutes();
+}
 
 export default function ReservaModal({ open, destino, onClose, onCreated }) {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => inicial(null, destino));
+  const [disponibilidad, setDisponibilidad] = useState(null);
+  const [cupoLoading, setCupoLoading] = useState(false);
+  const [cupoError, setCupoError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(null);
   const navigate = useNavigate();
 
+  const cargarDisponibilidad = useCallback(async () => {
+    if (!destino?.id || !form.fechaReserva) return;
+
+    setCupoLoading(true);
+    setCupoError('');
+
+    try {
+      const { data } = await destinosApi.disponibilidad(destino.id, form.fechaReserva);
+      setDisponibilidad(data);
+      setForm((current) => ({ ...current, horaInicio: '', numeroAsistentes: 1 }));
+    } catch (requestError) {
+      setDisponibilidad(null);
+      setCupoError(
+        getApiErrorMessage(
+          requestError,
+          'No fue posible consultar los horarios disponibles para esa fecha.'
+        )
+      );
+    } finally {
+      setCupoLoading(false);
+    }
+  }, [destino?.id, form.fechaReserva]);
+
   useEffect(() => {
     if (open) {
-      setForm(initialForm);
+      setForm(inicial(null, destino));
       setError('');
       setSuccess(null);
+      setDisponibilidad(null);
     }
   }, [open, destino?.id]);
 
-  const precioTotal = useMemo(() => {
-    const precio = Number(destino?.precioBasePorPersona ?? 0);
-    const personas = Number(form.numeroAsistentes) || 0;
-    return precio * personas;
-  }, [destino?.precioBasePorPersona, form.numeroAsistentes]);
+  useEffect(() => {
+    if (open && !success) {
+      cargarDisponibilidad();
+    }
+  }, [open, success, cargarDisponibilidad]);
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  const turnos = useMemo(() => {
+    return (disponibilidad?.turnos ?? disponibilidad?.horarios ?? []).filter(
+      (turno) => !turnoYaPaso(turno.horaInicio ?? turno.hora, form.fechaReserva)
+    );
+  }, [disponibilidad, form.fechaReserva]);
+
+  const turnoSeleccionado = turnos.find(
+    (turno) => (turno.horaInicio ?? turno.hora) === form.horaInicio
+  );
+
+  const maxAsistentes = Math.max(
+    1,
+    Number(
+      turnoSeleccionado?.lugaresDisponibles ??
+        turnoSeleccionado?.cupoDisponible ??
+        destino?.capacidadPorHorario ??
+        1
+    )
+  );
+
+  const precioTotal = useMemo(() => {
+    const precio = Number(destino?.precioPorPersona ?? destino?.precioBasePorPersona ?? 0);
+    return precio * (Number(form.numeroAsistentes) || 0);
+  }, [destino, form.numeroAsistentes]);
+
+  const handleFecha = (event) => {
+    const fechaReserva = event.target.value;
     setForm((current) => ({
       ...current,
-      [name]: name === 'numeroAsistentes' ? Number(value) : value,
+      fechaReserva,
+      horaInicio: '',
+      numeroAsistentes: 1,
+    }));
+  };
+
+  const handleTurno = (turno) => {
+    const hora = turno.horaInicio ?? turno.hora;
+    setForm((current) => ({
+      ...current,
+      horaInicio: hora,
+      numeroAsistentes: 1,
     }));
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!form.horaInicio) {
+      setError('Selecciona un horario disponible antes de continuar.');
+      return;
+    }
+
     setSubmitting(true);
     setError('');
 
@@ -59,7 +144,9 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
       const { data } = await reservasApi.crear({
         destinoId: destino.id,
         fechaReserva: form.fechaReserva,
+        horaInicio: form.horaInicio,
         numeroAsistentes: Number(form.numeroAsistentes),
+        notasEspeciales: form.notasEspeciales,
       });
 
       setSuccess(data);
@@ -78,7 +165,7 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
 
   if (!destino) return null;
 
-  const handleGoToReservas = () => {
+  const irAReservas = () => {
     onClose?.();
     navigate('/mis-reservas');
   };
@@ -87,7 +174,8 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
     <Modal
       open={open}
       onClose={onClose}
-      title={success ? 'Reserva creada' : 'Reservar destino'}
+      size="lg"
+      title={success ? 'Reserva confirmada' : 'Reservar destino'}
       description={destino.nombre}
       footer={
         success ? (
@@ -95,8 +183,8 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
             <button type="button" onClick={onClose} className="btn-secondary">
               Seguir explorando
             </button>
-            <button type="button" onClick={handleGoToReservas} className="btn-primary">
-              Ver mis reservas
+            <button type="button" onClick={irAReservas} className="btn-primary">
+              <Ticket className="h-4 w-4" /> Ver mis reservas
             </button>
           </>
         ) : (
@@ -108,7 +196,7 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               type="submit"
               form="reserva-form"
               className="btn-primary"
-              disabled={submitting}
+              disabled={submitting || !form.horaInicio || turnos.length === 0}
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -128,11 +216,20 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
           </span>
           <div>
             <p className="text-lg font-bold text-slate-900">
-              Tu reserva quedo registrada
+              Tu reserva quedó registrada
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              Estado inicial: <strong>{success.estado}</strong>. Un asesor confirmara
-              la disponibilidad pronto.
+              Estado inicial: <strong>{success.estado}</strong>. Un asesor confirmará
+              la visita pronto.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-brand-600">
+              Código de reserva
+            </p>
+            <p className="mt-1 font-mono text-2xl font-extrabold tracking-wider text-brand-800">
+              {success.codigoReserva}
             </p>
           </div>
 
@@ -142,20 +239,32 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               <span className="font-semibold text-slate-800">{success.destinoNombre}</span>
             </div>
             <div className="flex justify-between py-1">
+              <span className="text-slate-500">Fecha y hora</span>
+              <span className="font-semibold text-slate-800">
+                {success.fechaReserva} · {formatHora(success.horaInicio)}
+              </span>
+            </div>
+            <div className="flex justify-between py-1">
               <span className="text-slate-500">Personas</span>
-              <span className="font-semibold text-slate-800">{success.numeroAsistentes}</span>
+              <span className="font-semibold text-slate-800">
+                {success.numeroAsistentes}
+              </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2">
               <span className="text-slate-500">Total</span>
               <span className="font-bold text-brand-700">
-                {formatCurrency(success.precioTotal)}
+                {formatCurrency(success.precioTotal)} MXN
               </span>
             </div>
           </div>
         </div>
       ) : (
-        <form id="reserva-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="reserva-form" onSubmit={handleSubmit} className="space-y-5">
           {error && <Alert type="error">{error}</Alert>}
+          {cupoError && <Alert type="error">{cupoError}</Alert>}
+          {disponibilidad?.aviso && (
+            <Alert type="info">{disponibilidad.aviso}</Alert>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -166,12 +275,11 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               </label>
               <input
                 id="fechaReserva"
-                name="fechaReserva"
                 type="date"
                 className="input"
                 min={getTodayISO()}
                 value={form.fechaReserva}
-                onChange={handleChange}
+                onChange={handleFecha}
                 required
               />
             </div>
@@ -179,24 +287,100 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
             <div>
               <label htmlFor="numeroAsistentes" className="label">
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-brand-600" /> Numero de personas
+                  <Users className="h-4 w-4 text-brand-600" /> Número de asistentes
                 </span>
               </label>
               <input
                 id="numeroAsistentes"
-                name="numeroAsistentes"
                 type="number"
                 className="input"
                 min={1}
-                max={destino.capacidad}
+                max={maxAsistentes}
                 value={form.numeroAsistentes}
-                onChange={handleChange}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    numeroAsistentes: Math.min(
+                      maxAsistentes,
+                      Math.max(1, Number(event.target.value) || 1)
+                    ),
+                  }))
+                }
+                disabled={!turnoSeleccionado}
                 required
               />
               <p className="mt-1 text-xs text-slate-400">
-                Capacidad maxima del destino: {destino.capacidad}
+                {turnoSeleccionado
+                  ? `Cupo libre en este horario: ${maxAsistentes}`
+                  : 'Selecciona un horario para definir el cupo.'}
               </p>
             </div>
+          </div>
+
+          <div>
+            <p className="label flex items-center gap-1.5">
+              <Clock3 className="h-4 w-4 text-brand-600" /> Horarios disponibles
+            </p>
+
+            {cupoLoading ? (
+              <Loader label="Consultando cupos..." />
+            ) : turnos.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500">
+                No hay horarios disponibles para la fecha seleccionada.
+              </div>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-3">
+                {turnos.map((turno) => {
+                  const hora = turno.horaInicio ?? turno.hora;
+                  const lugares = Number(
+                    turno.lugaresDisponibles ?? turno.cupoDisponible ?? 0
+                  );
+                  const habilitado = Boolean(turno.disponible) && lugares > 0;
+                  const activo = form.horaInicio === hora;
+
+                  return (
+                    <button
+                      key={hora}
+                      type="button"
+                      disabled={!habilitado}
+                      onClick={() => handleTurno(turno)}
+                      className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+                        activo
+                          ? 'border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-100'
+                          : habilitado
+                            ? 'border-slate-200 bg-white text-slate-700 hover:border-brand-300'
+                            : 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-400'
+                      }`}
+                    >
+                      <span className="block">{formatHora(hora)}</span>
+                      <span className="mt-0.5 block text-[11px] font-medium">
+                        {habilitado ? `${lugares} lugares` : 'Completo'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="notasEspeciales" className="label">
+              Notas especiales (opcional)
+            </label>
+            <textarea
+              id="notasEspeciales"
+              rows={3}
+              maxLength={1000}
+              className="input"
+              placeholder="Por ejemplo: visita con movilidad reducida"
+              value={form.notasEspeciales}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  notasEspeciales: event.target.value,
+                }))
+              }
+            />
           </div>
 
           <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4">
@@ -207,7 +391,7 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               <div className="flex justify-between">
                 <span className="text-slate-500">Precio por persona</span>
                 <span className="font-semibold text-slate-700">
-                  {formatCurrency(destino.precioBasePorPersona)}
+                  {formatCurrency(destino.precioPorPersona)} MXN
                 </span>
               </div>
               <div className="flex justify-between">
@@ -219,16 +403,11 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               <div className="flex justify-between border-t border-brand-100 pt-2">
                 <span className="font-semibold text-slate-700">Total estimado</span>
                 <span className="text-lg font-extrabold text-brand-700">
-                  {formatCurrency(precioTotal)}
+                  {formatCurrency(precioTotal)} MXN
                 </span>
               </div>
             </div>
           </div>
-
-          <p className="text-xs text-slate-400">
-            El precio total se calcula automaticamente y se valida contra la
-            disponibilidad del destino en la fecha seleccionada.
-          </p>
         </form>
       )}
     </Modal>

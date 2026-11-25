@@ -20,6 +20,7 @@ import ReviewModal from '../components/ReviewModal';
 import {
   formatCurrency,
   formatDate,
+  formatHora,
   getApiErrorMessage,
   getEstadoClasses,
 } from '../utils/format';
@@ -133,6 +134,7 @@ export default function MisReservas() {
             <option value="TODAS">Todos los estados</option>
             <option value="PENDIENTE">Pendientes</option>
             <option value="CONFIRMADA">Confirmadas</option>
+            <option value="COMPLETADA">Completadas</option>
             <option value="CANCELADA">Canceladas</option>
           </select>
           <button type="button" onClick={cargarReservas} className="btn-secondary">
@@ -177,7 +179,7 @@ export default function MisReservas() {
               Total invertido
             </p>
             <p className="text-xl font-extrabold text-slate-900">
-              {formatCurrency(estadisticas.invertido)}
+              {formatCurrency(estadisticas.invertido)} MXN
             </p>
           </div>
         </div>
@@ -213,7 +215,14 @@ export default function MisReservas() {
                 key={reserva.id}
                 className={`card overflow-hidden ${cancelada ? 'opacity-75' : ''}`}
               >
-                <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
+                  <img
+                    src={reserva.destinoImagen}
+                    alt={reserva.destinoNombre}
+                    className="h-36 w-full rounded-xl object-cover sm:h-24 sm:w-32"
+                    loading="lazy"
+                  />
+
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-extrabold text-slate-900">
@@ -224,10 +233,18 @@ export default function MisReservas() {
                       </span>
                     </div>
 
-                    <div className="mt-3 grid gap-3 text-sm text-slate-600 sm:grid-cols-3">
+                    <p className="mt-1 font-mono text-xs font-bold tracking-wider text-brand-600">
+                      {reserva.codigoReserva}
+                    </p>
+
+                    <div className="mt-3 grid gap-3 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
                       <p className="flex items-center gap-2">
                         <CalendarDays className="h-4 w-4 text-brand-600" />
                         {formatDate(reserva.fechaReserva)}
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Clock3 className="h-4 w-4 text-brand-600" />
+                        {formatHora(reserva.horaInicio)}
                       </p>
                       <p className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-brand-600" />
@@ -235,12 +252,12 @@ export default function MisReservas() {
                       </p>
                       <p className="flex items-center gap-2 font-semibold text-slate-800">
                         <Wallet className="h-4 w-4 text-brand-600" />
-                        {formatCurrency(reserva.precioTotal)}
+                        {formatCurrency(reserva.precioTotal)} MXN
                       </p>
                     </div>
 
                     <p className="mt-3 text-xs text-slate-400">
-                      Reserva #{reserva.id} - Titular: {reserva.usuarioNombre}
+                      Titular: {reserva.usuarioNombre}
                     </p>
                   </div>
 

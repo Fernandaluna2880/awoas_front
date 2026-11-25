@@ -20,9 +20,9 @@ import { getApiErrorMessage } from '../utils/format';
 
 const ordenes = {
   nombre: (a, b) => a.nombre.localeCompare(b.nombre),
-  'precio-asc': (a, b) => Number(a.precioBasePorPersona) - Number(b.precioBasePorPersona),
-  'precio-desc': (a, b) => Number(b.precioBasePorPersona) - Number(a.precioBasePorPersona),
-  'capacidad-desc': (a, b) => b.capacidad - a.capacidad,
+  'precio-asc': (a, b) => a.precioPorPersona - b.precioPorPersona,
+  'precio-desc': (a, b) => b.precioPorPersona - a.precioPorPersona,
+  'capacidad-desc': (a, b) => b.capacidadPorHorario - a.capacidadPorHorario,
 };
 
 export default function Destinos() {
@@ -30,11 +30,14 @@ export default function Destinos() {
   const navigate = useNavigate();
 
   const [destinos, setDestinos] = useState([]);
+  const [catalogo, setCatalogo] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const [search, setSearch] = useState('');
+  const [estado, setEstado] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [precioMax, setPrecioMax] = useState('');
   const [capacidadMin, setCapacidadMin] = useState('');
   const [orden, setOrden] = useState('nombre');
@@ -42,49 +45,86 @@ export default function Destinos() {
   const [reservaDestino, setReservaDestino] = useState(null);
   const [resenasDestino, setResenasDestino] = useState(null);
 
-  const cargarDestinos = async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const { data } = await destinosApi.listar();
-      setDestinos(data);
-    } catch (requestError) {
-      setError(
-        getApiErrorMessage(
-          requestError,
-          'No fue posible cargar el catalogo de destinos.'
-        )
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    cargarDestinos();
+    let activo = true;
+
+    const cargarCatalogo = async () => {
+      try {
+        const { data } = await destinosApi.listar();
+        if (activo) setCatalogo(data);
+      } catch {
+        // El catalogo de filtros es auxiliar; el error principal se muestra abajo.
+      }
+    };
+
+    cargarCatalogo();
+    return () => {
+      activo = false;
+    };
   }, []);
 
-  const destinosFiltrados = useMemo(() => {
-    const term = search.trim().toLowerCase();
+  useEffect(() => {
+    let activo = true;
 
+    const cargarDestinos = async () => {
+      setLoading(true);
+      setError('');
+
+      try {
+        const { data } = await destinosApi.listar({
+          busqueda: search.trim(),
+          estado,
+          categoria,
+        });
+        if (activo) setDestinos(data);
+      } catch (requestError) {
+        if (activo) {
+          setError(
+            getApiErrorMessage(
+              requestError,
+              'No fue posible cargar el catálogo de destinos.'
+            )
+          );
+        }
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+
+    const temporizador = setTimeout(cargarDestinos, 250);
+    return () => {
+      activo = false;
+      clearTimeout(temporizador);
+    };
+  }, [search, estado, categoria]);
+
+  const estados = useMemo(
+    () =>
+      Array.from(
+        new Set(catalogo.map((destino) => destino.estadoMexico).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b)),
+    [catalogo]
+  );
+
+  const categorias = useMemo(
+    () =>
+      Array.from(
+        new Set(catalogo.map((destino) => destino.categoria).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b)),
+    [catalogo]
+  );
+
+  const destinosFiltrados = useMemo(() => {
     return destinos
       .filter((destino) => {
-        const coincideTexto =
-          !term ||
-          destino.nombre.toLowerCase().includes(term) ||
-          destino.descripcion.toLowerCase().includes(term);
-
         const coincidePrecio =
-          !precioMax || Number(destino.precioBasePorPersona) <= Number(precioMax);
-
+          !precioMax || destino.precioPorPersona <= Number(precioMax);
         const coincideCapacidad =
-          !capacidadMin || Number(destino.capacidad) >= Number(capacidadMin);
-
-        return coincideTexto && coincidePrecio && coincideCapacidad;
+          !capacidadMin || destino.capacidadPorHorario >= Number(capacidadMin);
+        return coincidePrecio && coincideCapacidad;
       })
       .sort(ordenes[orden] ?? ordenes.nombre);
-  }, [destinos, search, precioMax, capacidadMin, orden]);
+  }, [destinos, precioMax, capacidadMin, orden]);
 
   const handleReservar = (destino) => {
     setNotice('');
@@ -96,7 +136,7 @@ export default function Destinos() {
 
     if (isAdmin) {
       setNotice(
-        'El rol administrador no puede crear reservas. Inicia sesion con una cuenta de usuario.'
+        'El rol administrador no puede crear reservas. Inicia sesión con una cuenta de turista.'
       );
       return;
     }
@@ -106,6 +146,8 @@ export default function Destinos() {
 
   const limpiarFiltros = () => {
     setSearch('');
+    setEstado('');
+    setCategoria('');
     setPrecioMax('');
     setCapacidadMin('');
     setOrden('nombre');
@@ -119,16 +161,16 @@ export default function Destinos() {
 
         <div className="container-page relative">
           <span className="badge bg-white/10 text-brand-100 backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" /> Clima en tiempo real
+            <Sparkles className="h-3.5 w-3.5" /> México en tiempo real
           </span>
 
-          <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-            Descubre destinos increibles y reserva con{' '}
-            <span className="text-brand-300">informacion del clima</span>.
+          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+            Descubre los destinos de{' '}
+            <span className="text-brand-300">México</span> y reserva con el clima a tu favor.
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-brand-50/80 sm:text-base">
-            Explora el catalogo turistico, consulta la temperatura, humedad y viento
-            de cada lugar, y asegura tu cupo en segundos.
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-brand-50/80 sm:text-base">
+            Explora zonas arqueológicas, playas y paisajes naturales. Consulta temperatura,
+            humedad y viento antes de elegir tu próximo viaje.
           </p>
 
           <div className="mt-8 max-w-xl">
@@ -138,7 +180,7 @@ export default function Destinos() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar por nombre o descripcion..."
+                placeholder="Buscar por nombre o descripción..."
                 className="w-full rounded-2xl border border-white/20 bg-white px-12 py-3.5 text-sm text-slate-800 shadow-xl outline-none transition placeholder:text-slate-400 focus:ring-4 focus:ring-brand-300/40"
               />
             </div>
@@ -146,17 +188,55 @@ export default function Destinos() {
         </div>
       </section>
 
-      <div className="container-page -mt-7 relative z-10">
+      <div className="container-page relative z-10 -mt-7">
         <div className="card p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-700 lg:pb-2">
               <SlidersHorizontal className="h-4 w-4 text-brand-600" /> Filtros
             </div>
 
-            <div className="grid flex-1 gap-3 sm:grid-cols-3">
+            <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <label htmlFor="estado" className="mb-1 block text-xs font-semibold text-slate-500">
+                  Estado
+                </label>
+                <select
+                  id="estado"
+                  className="input"
+                  value={estado}
+                  onChange={(event) => setEstado(event.target.value)}
+                >
+                  <option value="">Todos</option>
+                  {estados.map((valor) => (
+                    <option key={valor} value={valor}>
+                      {valor}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="categoria" className="mb-1 block text-xs font-semibold text-slate-500">
+                  Categoría
+                </label>
+                <select
+                  id="categoria"
+                  className="input"
+                  value={categoria}
+                  onChange={(event) => setCategoria(event.target.value)}
+                >
+                  <option value="">Todas</option>
+                  {categorias.map((valor) => (
+                    <option key={valor} value={valor}>
+                      {valor}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label htmlFor="precioMax" className="mb-1 block text-xs font-semibold text-slate-500">
-                  Precio maximo
+                  Precio máximo
                 </label>
                 <select
                   id="precioMax"
@@ -165,16 +245,15 @@ export default function Destinos() {
                   onChange={(event) => setPrecioMax(event.target.value)}
                 >
                   <option value="">Todos</option>
-                  <option value="250000">Hasta $250.000</option>
-                  <option value="300000">Hasta $300.000</option>
-                  <option value="400000">Hasta $400.000</option>
-                  <option value="500000">Hasta $500.000</option>
+                  <option value="500">Hasta $500</option>
+                  <option value="1000">Hasta $1,000</option>
+                  <option value="2000">Hasta $2,000</option>
                 </select>
               </div>
 
               <div>
                 <label htmlFor="capacidadMin" className="mb-1 block text-xs font-semibold text-slate-500">
-                  Capacidad minima
+                  Capacidad mínima
                 </label>
                 <select
                   id="capacidadMin"
@@ -183,9 +262,9 @@ export default function Destinos() {
                   onChange={(event) => setCapacidadMin(event.target.value)}
                 >
                   <option value="">Cualquiera</option>
-                  <option value="10">10+ personas</option>
                   <option value="20">20+ personas</option>
                   <option value="30">30+ personas</option>
+                  <option value="40">40+ personas</option>
                 </select>
               </div>
 
@@ -230,12 +309,20 @@ export default function Destinos() {
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {loading
-                ? 'Cargando catalogo...'
+                ? 'Cargando catálogo...'
                 : `${destinosFiltrados.length} de ${destinos.length} destinos encontrados`}
             </p>
           </div>
 
-          <button type="button" onClick={cargarDestinos} className="btn-ghost text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setEstado('');
+              setCategoria('');
+            }}
+            className="btn-ghost text-xs"
+          >
             <RefreshCw className="h-3.5 w-3.5" /> Actualizar
           </button>
         </div>
@@ -245,19 +332,13 @@ export default function Destinos() {
         ) : error ? (
           <div className="py-10">
             <Alert type="error">{error}</Alert>
-            <div className="mt-4 text-center">
-              <button type="button" onClick={cargarDestinos} className="btn-primary">
-                <RefreshCw className="h-4 w-4" /> Reintentar
-              </button>
-            </div>
           </div>
         ) : destinosFiltrados.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center">
             <Compass className="h-12 w-12 text-slate-300" />
             <p className="text-lg font-bold text-slate-700">Sin resultados</p>
             <p className="max-w-sm text-sm text-slate-500">
-              No encontramos destinos con los filtros seleccionados. Prueba con otro
-              termino de busqueda.
+              No encontramos destinos con los filtros seleccionados. Prueba con otro término.
             </p>
             <button type="button" onClick={limpiarFiltros} className="btn-secondary">
               Restablecer filtros

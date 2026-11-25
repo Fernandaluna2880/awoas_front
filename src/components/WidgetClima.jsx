@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CloudSun,
   Droplets,
+  MapPin,
   RefreshCw,
   Thermometer,
   Wind,
@@ -67,17 +67,10 @@ export default function WidgetClima({ destinoId }) {
   return (
     <div className="animate-fadeUp rounded-xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-sky-50 p-4">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {clima.icono ? (
-            <img
-              src={`https://openweathermap.org/img/wn/${clima.icono}@2x.png`}
-              alt={clima.descripcion}
-              className="h-14 w-14 -my-1"
-              loading="lazy"
-            />
-          ) : (
-            <CloudSun className="h-10 w-10 text-brand-600" />
-          )}
+        <div className="flex items-center gap-3">
+          <span className="text-4xl" role="img" aria-label={clima.descripcion}>
+            {clima.iconoVisible || '🌤️'}
+          </span>
           <div>
             <p className="text-2xl font-extrabold text-slate-900">
               {clima.temperatura}°C
@@ -98,11 +91,15 @@ export default function WidgetClima({ destinoId }) {
         </button>
       </div>
 
+      <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-500">
+        <MapPin className="h-3 w-3" /> {clima.ciudadEstacion}
+      </p>
+
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-white/80 px-2 py-2">
           <Thermometer className="mx-auto h-4 w-4 text-brand-600" />
           <p className="mt-1 text-[10px] font-semibold uppercase text-slate-400">
-            Sensacion
+            Sensación
           </p>
           <p className="text-sm font-bold text-slate-700">
             {clima.sensacionTermica}°C
@@ -126,13 +123,15 @@ export default function WidgetClima({ destinoId }) {
         </div>
       </div>
 
-      <p className="mt-3 text-right text-[10px] text-slate-400">
-        Actualizado:{' '}
-        {new Date(clima.consultadoEn).toLocaleTimeString('es-CO', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })}
-      </p>
+      {clima.consultadoEn && (
+        <p className="mt-3 text-right text-[10px] text-slate-400">
+          Actualizado:{' '}
+          {new Date(clima.consultadoEn).toLocaleTimeString('es-MX', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </p>
+      )}
     </div>
   );
 }

@@ -62,13 +62,13 @@ export default function AdminDestinos() {
 
   const estadisticas = useMemo(() => {
     const totalCapacidad = destinos.reduce(
-      (total, destino) => total + Number(destino.capacidad),
+      (total, destino) => total + Number(destino.capacidadPorHorario),
       0
     );
 
     const precioPromedio =
       destinos.length > 0
-        ? destinos.reduce((total, destino) => total + Number(destino.precioBasePorPersona), 0) /
+        ? destinos.reduce((total, destino) => total + Number(destino.precioPorPersona), 0) /
           destinos.length
         : 0;
 
@@ -203,9 +203,9 @@ export default function AdminDestinos() {
               <thead>
                 <tr>
                   <th>Destino</th>
-                  <th>Coordenadas</th>
-                  <th>Precio base</th>
-                  <th>Capacidad</th>
+                  <th>Ubicación</th>
+                  <th>Precio/persona</th>
+                  <th>Cupo/horario</th>
                   <th className="text-right">Acciones</th>
                 </tr>
               </thead>
@@ -214,17 +214,23 @@ export default function AdminDestinos() {
                   <tr key={destino.id}>
                     <td>
                       <p className="font-bold text-slate-800">{destino.nombre}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-brand-600">
+                        {destino.ciudadMunicipio}, {destino.estadoMexico}
+                      </p>
                       <p className="mt-0.5 line-clamp-1 max-w-xs text-xs text-slate-400">
                         {destino.descripcion}
                       </p>
                     </td>
                     <td className="whitespace-nowrap text-xs text-slate-500">
                       {Number(destino.latitud).toFixed(4)}, {Number(destino.longitud).toFixed(4)}
+                      <span className="mt-0.5 block text-slate-400">{destino.categoria}</span>
                     </td>
                     <td className="whitespace-nowrap font-semibold text-brand-700">
-                      {formatCurrency(destino.precioBasePorPersona)}
+                      {formatCurrency(destino.precioPorPersona)} MXN
                     </td>
-                    <td className="whitespace-nowrap">{destino.capacidad} personas</td>
+                    <td className="whitespace-nowrap">
+                      {destino.capacidadPorHorario} personas
+                    </td>
                     <td>
                       <div className="flex justify-end gap-1">
                         <button
