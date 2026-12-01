@@ -9,6 +9,7 @@ import {
   MessageSquarePlus,
   RefreshCw,
   Ticket,
+  Timer,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -20,10 +21,12 @@ import ReviewModal from '../components/ReviewModal';
 import {
   formatCurrency,
   formatDate,
+  formatDuracion,
   formatHora,
   getApiErrorMessage,
   getEstadoClasses,
 } from '../utils/format';
+import { informacionCancelacion } from '../utils/reservas';
 
 export default function MisReservas() {
   const [reservas, setReservas] = useState([]);
@@ -33,6 +36,8 @@ export default function MisReservas() {
 
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling] = useState(false);
+  const [avisoCancelacion, setAvisoCancelacion] = useState('');
+  const [reembolsoExitoso, setReembolsoExitoso] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewedDestinos, setReviewedDestinos] = useState([]);
 
@@ -83,14 +88,27 @@ export default function MisReservas() {
   const handleCancelar = async () => {
     if (!cancelTarget) return;
 
+    const politica = informacionCancelacion(cancelTarget);
+    if (!politica.puedeCancelar) {
+      setAvisoCancelacion(politica.motivo);
+      setCancelTarget(null);
+      return;
+    }
+
     setCancelling(true);
     setError('');
+    setAvisoCancelacion('');
+    setReembolsoExitoso(null);
 
     try {
       const { data } = await reservasApi.cancelar(cancelTarget.id);
       setReservas((current) =>
         current.map((reserva) => (reserva.id === data.id ? data : reserva))
       );
+      setReembolsoExitoso({
+        destinoNombre: data.destinoNombre ?? cancelTarget.destinoNombre,
+        monto: Number(data.montoReembolso ?? politica.reembolso),
+      });
       setCancelTarget(null);
     } catch (requestError) {
       setError(
@@ -100,6 +118,19 @@ export default function MisReservas() {
     } finally {
       setCancelling(false);
     }
+  };
+
+  const solicitarCancelacion = (reserva) => {
+    const politica = informacionCancelacion(reserva);
+    setReembolsoExitoso(null);
+
+    if (!politica.puedeCancelar) {
+      setAvisoCancelacion(politica.motivo);
+      return;
+    }
+
+    setAvisoCancelacion('');
+    setCancelTarget(reserva);
   };
 
   const handleReviewSaved = (resena, reserva) => {
@@ -119,8 +150,8 @@ export default function MisReservas() {
             Mis reservas
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Consulta el estado de tus reservas, cancela cuando lo necesites y comparte
-            tu experiencia.
+            Consulta el estado de tus experiencias, cancela con al menos 7 días de
+            anticipación (70% de reembolso) y comparte tu experiencia.
           </p>
         </div>
 
@@ -187,6 +218,18 @@ export default function MisReservas() {
 
       <div className="mt-8 space-y-5">
         {error && <Alert type="error">{error}</Alert>}
+        {avisoCancelacion && (
+          <Alert type="warning" onClose={() => setAvisoCancelacion('')}>
+            {avisoCancelacion}
+          </Alert>
+        )}
+        {reembolsoExitoso && (
+          <Alert type="success" onClose={() => setReembolsoExitoso(null)}>
+            Cancelaste la reserva de{' '}
+            <strong>{reembolsoExitoso.destinoNombre}</strong>. Reembolso del
+            70%: <strong>{formatCurrency(reembolsoExitoso.monto)} MXN</strong>.
+          </Alert>
+        )}
 
         {loading ? (
           <Loader label="Cargando tus reservas..." />
@@ -209,6 +252,7 @@ export default function MisReservas() {
           reservasFiltradas.map((reserva) => {
             const cancelada = reserva.estado === 'CANCELADA';
             const yaResenada = reviewedDestinos.includes(reserva.destinoId);
+            const politica = informacionCancelacion(reserva);
 
             return (
               <article
@@ -237,7 +281,13 @@ export default function MisReservas() {
                       {reserva.codigoReserva}
                     </p>
 
-                    <div className="mt-3 grid gap-3 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
+                    {reserva.descripcionExperiencia && (
+                      <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                        {reserva.descripcionExperiencia}
+                      </p>
+                    )}
+
+                    <div className="mt-3 grid gap-3 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-5">
                       <p className="flex items-center gap-2">
                         <CalendarDays className="h-4 w-4 text-brand-600" />
                         {formatDate(reserva.fechaReserva)}
@@ -245,6 +295,10 @@ export default function MisReservas() {
                       <p className="flex items-center gap-2">
                         <Clock3 className="h-4 w-4 text-brand-600" />
                         {formatHora(reserva.horaInicio)}
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Timer className="h-4 w-4 text-brand-600" />
+                        {formatDuracion(reserva.duracionMinutos)}
                       </p>
                       <p className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-brand-600" />
@@ -259,6 +313,16 @@ export default function MisReservas() {
                     <p className="mt-3 text-xs text-slate-400">
                       Titular: {reserva.usuarioNombre}
                     </p>
+
+                    {!cancelada && (
+                      <p className="mt-1 text-xs text-slate-400">
+                        {politica.puedeCancelar
+                          ? `Reembolsable al 70% (${formatCurrency(
+                              politica.reembolso
+                            )} MXN) si cancelas antes del ${politica.limiteTexto}.`
+                          : 'Fuera del plazo de cancelación (7 días de anticipación).'}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -275,7 +339,7 @@ export default function MisReservas() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCancelTarget(reserva)}
+                          onClick={() => solicitarCancelacion(reserva)}
                           className="btn-danger text-xs"
                         >
                           <CalendarX2 className="h-4 w-4" /> Cancelar
@@ -295,9 +359,11 @@ export default function MisReservas() {
         title="Cancelar reserva"
         message={
           cancelTarget
-            ? `Vas a cancelar tu reserva para "${cancelTarget.destinoNombre}" del ${formatDate(
+            ? `Vas a cancelar "${cancelTarget.destinoNombre}" del ${formatDate(
                 cancelTarget.fechaReserva
-              )}. Esta accion no se puede revertir.`
+              )} a las ${formatHora(cancelTarget.horaInicio)}. Recibirás un reembolso del 70% (${formatCurrency(
+                informacionCancelacion(cancelTarget).reembolso
+              )} MXN). Esta acción no se puede revertir.`
             : ''
         }
         confirmLabel="Si, cancelar"

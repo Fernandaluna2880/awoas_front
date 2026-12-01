@@ -6,9 +6,10 @@ import {
   MessageSquareText,
   Star,
   Ticket,
+  Timer,
   Users,
 } from 'lucide-react';
-import { formatCurrency } from '../utils/format';
+import { formatCurrency, formatDuracion } from '../utils/format';
 import WidgetClima from './WidgetClima';
 
 export default function DestinoCard({ destino, onReservar, onVerResenas }) {
@@ -55,7 +56,7 @@ export default function DestinoCard({ destino, onReservar, onVerResenas }) {
         </p>
 
         <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-500">
-          {destino.descripcion}
+          {destino.descripcionExperiencia || destino.descripcion}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -73,6 +74,14 @@ export default function DestinoCard({ destino, onReservar, onVerResenas }) {
             </p>
             <p className="text-sm font-extrabold text-slate-700">
               {destino.capacidadPorHorario} personas
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <Timer className="h-3 w-3" /> Duración
+            </p>
+            <p className="text-sm font-extrabold text-slate-700">
+              {formatDuracion(destino.duracionMinutos)}
             </p>
           </div>
         </div>

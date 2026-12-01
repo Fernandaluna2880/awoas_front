@@ -8,14 +8,14 @@ Este repositorio contiene el **cliente web** de GeoTour. La API REST vive en el 
 
 GeoTour es una aplicación web para:
 
-- **Explorar destinos de México** con filtros en tiempo real por texto, estado, categoría, precio y capacidad.
+- **Explorar experiencias turísticas en México** (paseos en lancha, tours guiados, museos, etc.) con descripción breve, duración y filtros en tiempo real por texto, estado, categoría, precio y capacidad.
 - **Ver cada destino en un mapa Leaflet** real, con búsqueda de lugares en México mediante Nominatim.
 - **Consultar el clima actual** de cada destino (temperatura, sensación térmica, humedad, viento y descripción).
 - **Registrarse e iniciar sesión** con autenticación JWT y **2FA opcional** mediante TOTP (Google Authenticator, Authy, etc.).
-- **Reservar por turnos**, consultando `GET /destinos/{id}/disponibilidad?fecha=...` antes de elegir hora y número de asistentes.
-- **Gestionar reservas propias** (usuario) o **todas las reservas** (administrador) con cambio de estado vía `PATCH`.
+- **Reservar experiencias por turnos**, consultando `GET /destinos/{id}/disponibilidad?fecha=...` antes de elegir hora y número de asistentes. Si otra reserva del mismo día se traslapa con la duración de la experiencia, se muestra una notificación y se bloquea la reserva.
+- **Gestionar reservas propias** (usuario) o **todas las reservas** (administrador) con cambio de estado vía `PATCH`. La cancelación del usuario requiere al menos 7 días de anticipación y devuelve el 70% del total pagado.
 - **Publicar y leer reseñas** de destinos, con permisos por rol y una reseña por usuario/destino.
-- **Administrar el catálogo** desde `/admin`: pestaña de destinos (coordenadas, horarios, imágenes) y pestaña de operación de reservas (métricas y filtros).
+- **Administrar el catálogo** desde `/admin`: pestaña de destinos (experiencia, duración, coordenadas, horarios, imágenes) y pestaña de operación de reservas (métricas y filtros).
 
 ### Propósito
 
@@ -292,24 +292,27 @@ Controller  →  Service  →  Repository  →  Entity/JPA
 |---|---|
 | `roles` | `ROLE_ADMIN`, `ROLE_USER` |
 | `usuarios` | Nombre, correo único, password BCrypt, rol, `two_factor_enabled`, `two_factor_secret` cifrado |
-| `destinos` | Nombre único, estado de México, ciudad/municipio, categoría, descripción, lat/long, precio base por persona, capacidad por horario, horarios e imágenes |
-| `reservas` | Código, usuario, destino, fecha, `horaInicio`, asistentes, notas, precio total, estado (`PENDIENTE`/`CONFIRMADA`/`COMPLETADA`/`CANCELADA`) |
+| `destinos` | Nombre único, estado de México, ciudad/municipio, categoría, descripción, `descripcion_experiencia`, `duracion_minutos`, lat/long, precio base por persona, capacidad por horario, horarios e imágenes |
+| `reservas` | Código, usuario, destino, fecha, `horaInicio`, asistentes, notas, precio total, `monto_reembolso`, estado (`PENDIENTE`/`CONFIRMADA`/`COMPLETADA`/`CANCELADA`) |
 | `resenas` | Usuario, destino, calificación 1–5, comentario, fecha; única por usuario+destino |
 | `recuperacion_2fa` | Códigos de recuperación hasheados con BCrypt y de un solo uso |
 
 Definición: `../awoas_back/src/main/resources/db/schema.sql`.
 Datos iniciales: `../awoas_back/src/main/resources/db/data.sql`.
+Migración para bases existentes: `../awoas_back/src/main/resources/db/migration-experiencias.sql`.
 
 ### Reglas de negocio relevantes
 
 - **AuthService**: normaliza correo, evita duplicados, codifica contraseña con BCrypt, asigna `ROLE_USER` en registro y emite JWT. Si el usuario tiene 2FA, emite un challenge en lugar del JWT.
 - **TwoFactorService**: genera secreto TOTP, lo cifra AES-GCM en BD, verifica códigos, administra códigos de recuperación y emite el JWT solo tras la verificación.
-- **DestinoService**: nombre único, filtros por nombre/estado/ciudad/categoría/activo, gestión de horarios e imágenes, e invalida la caché del clima al editar o borrar un destino.
+- **DestinoService**: nombre único, filtros por nombre/estado/ciudad/categoría/activo, gestión de `descripcionExperiencia` y `duracionMinutos` (15–1440, por defecto 120), horarios e imágenes, e invalida la caché del clima al editar o borrar un destino.
 - **ReservaService**:
   - calcula `precioBasePorPersona × numeroAsistentes`;
   - valida el cupo del horario elegido para esa fecha (excluye canceladas) con `GET /destinos/{id}/disponibilidad`;
+  - rechaza reservas del mismo usuario y día cuyos rangos `horaInicio + duracionMinutos` se traslapen;
   - crea la reserva en estado `PENDIENTE` con código único `GT-MX-...`;
-  - permite cancelar al dueño o administrador y cambiar a `CONFIRMADA`/`COMPLETADA` solo al administrador.
+  - permite cancelar al dueño con al menos 7 días de anticipación (reembolso del 70% en `montoReembolso`); el administrador puede cancelar sin ese plazo;
+  - cambia a `CONFIRMADA`/`COMPLETADA` solo al administrador.
 - **ResenaService**: una reseña por usuario y destino; borrado solo por autor o admin.
 - **ClimaService**: cache Caffeine por destino, use OpenWeather si hay key y Open-Meteo si no.
 - **GlobalExceptionHandler**: respuestas uniformes con `timestamp`, `status`, `error`, `message`, `path` y `errors`.

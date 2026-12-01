@@ -27,6 +27,19 @@ export function formatHora(value) {
   return `${String(hora12).padStart(2, '0')}:${String(minuto).padStart(2, '0')} ${sufxo}`;
 }
 
+export function formatDuracion(minutos) {
+  const numero = Number(minutos);
+  if (!Number.isFinite(numero) || numero <= 0) return 'Duración no definida';
+
+  const total = Math.round(numero);
+  const horas = Math.floor(total / 60);
+  const resto = total % 60;
+
+  if (horas === 0) return `${resto} min`;
+  if (resto === 0) return `${horas} h`;
+  return `${horas} h ${resto} min`;
+}
+
 export function formatDate(value) {
   if (!value) return 'Sin fecha';
 

@@ -15,7 +15,11 @@ import Alert from '../components/Alert';
 import ConfirmDialog from '../components/ConfirmDialog';
 import DestinoFormModal from '../components/DestinoFormModal';
 import Loader from '../components/Loader';
-import { formatCurrency, getApiErrorMessage } from '../utils/format';
+import {
+  formatCurrency,
+  formatDuracion,
+  getApiErrorMessage,
+} from '../utils/format';
 
 export default function AdminDestinos() {
   const [destinos, setDestinos] = useState([]);
@@ -206,6 +210,7 @@ export default function AdminDestinos() {
                   <th>Ubicación</th>
                   <th>Precio/persona</th>
                   <th>Cupo/horario</th>
+                  <th>Duración</th>
                   <th className="text-right">Acciones</th>
                 </tr>
               </thead>
@@ -218,7 +223,7 @@ export default function AdminDestinos() {
                         {destino.ciudadMunicipio}, {destino.estadoMexico}
                       </p>
                       <p className="mt-0.5 line-clamp-1 max-w-xs text-xs text-slate-400">
-                        {destino.descripcion}
+                        {destino.descripcionExperiencia || destino.descripcion}
                       </p>
                     </td>
                     <td className="whitespace-nowrap text-xs text-slate-500">
@@ -230,6 +235,9 @@ export default function AdminDestinos() {
                     </td>
                     <td className="whitespace-nowrap">
                       {destino.capacidadPorHorario} personas
+                    </td>
+                    <td className="whitespace-nowrap text-xs text-slate-500">
+                      {formatDuracion(destino.duracionMinutos)}
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">

@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 
 const variants = {
   error: {
@@ -12,6 +12,10 @@ const variants = {
   info: {
     wrapper: 'border-sky-200 bg-sky-50 text-sky-700',
     icon: Info,
+  },
+  warning: {
+    wrapper: 'border-amber-200 bg-amber-50 text-amber-800',
+    icon: AlertTriangle,
   },
 };
 

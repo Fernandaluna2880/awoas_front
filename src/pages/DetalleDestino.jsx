@@ -6,6 +6,7 @@ import {
   Clock3,
   MapPin,
   Ticket,
+  Timer,
   Users,
 } from 'lucide-react';
 import { destinosApi } from '../api/geotourApi';
@@ -16,7 +17,11 @@ import ReservaModal from '../components/ReservaModal';
 import ResenasDestino from '../components/ResenasDestino';
 import WidgetClima from '../components/WidgetClima';
 import { useAuth } from '../context/AuthContext';
-import { formatCurrency, getApiErrorMessage } from '../utils/format';
+import {
+  formatCurrency,
+  formatDuracion,
+  getApiErrorMessage,
+} from '../utils/format';
 
 export default function DetalleDestino() {
   const { id } = useParams();
@@ -142,7 +147,20 @@ export default function DetalleDestino() {
           </div>
 
           <div className="p-6 sm:p-8">
-            <p className="text-sm leading-relaxed text-slate-600">
+            <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
+                La experiencia
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                {destino.descripcionExperiencia || destino.descripcion}
+              </p>
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
+                <Timer className="h-4 w-4" /> Duración estimada:{' '}
+                {formatDuracion(destino.duracionMinutos)}
+              </p>
+            </div>
+
+            <p className="mt-4 text-sm leading-relaxed text-slate-500">
               {destino.descripcion}
             </p>
 

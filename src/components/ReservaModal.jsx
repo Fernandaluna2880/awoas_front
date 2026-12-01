@@ -12,10 +12,18 @@ import {
 import { destinosApi, reservasApi } from '../api/geotourApi';
 import {
   formatCurrency,
+  formatDuracion,
   formatHora,
   getApiErrorMessage,
   getTodayISO,
 } from '../utils/format';
+import {
+  detectarConflicto,
+  duracionEnMinutos,
+  horaDesdeMinutos,
+  rangoEnTexto,
+  rangoExperiencia,
+} from '../utils/reservas';
 import Alert from './Alert';
 import Loader from './Loader';
 import Modal from './Modal';
@@ -45,6 +53,7 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(null);
+  const [reservasUsuario, setReservasUsuario] = useState([]);
   const navigate = useNavigate();
 
   const cargarDisponibilidad = useCallback(async () => {
@@ -76,6 +85,7 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
       setError('');
       setSuccess(null);
       setDisponibilidad(null);
+      setReservasUsuario([]);
     }
   }, [open, destino?.id]);
 
@@ -84,6 +94,24 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
       cargarDisponibilidad();
     }
   }, [open, success, cargarDisponibilidad]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    let activo = true;
+    reservasApi
+      .misReservas()
+      .then(({ data }) => {
+        if (activo) setReservasUsuario(data);
+      })
+      .catch(() => {
+        if (activo) setReservasUsuario([]);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [open]);
 
   const turnos = useMemo(() => {
     return (disponibilidad?.turnos ?? disponibilidad?.horarios ?? []).filter(
@@ -103,6 +131,25 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
         destino?.capacidadPorHorario ??
         1
     )
+  );
+
+  const candidato = useMemo(
+    () => ({
+      fechaReserva: form.fechaReserva,
+      horaInicio: form.horaInicio,
+      duracionMinutos: destino?.duracionMinutos,
+    }),
+    [form.fechaReserva, form.horaInicio, destino?.duracionMinutos]
+  );
+
+  const conflicto = useMemo(
+    () => detectarConflicto(reservasUsuario, candidato),
+    [reservasUsuario, candidato]
+  );
+
+  const rangoCandidato = useMemo(
+    () => rangoExperiencia(candidato),
+    [candidato]
   );
 
   const precioTotal = useMemo(() => {
@@ -134,6 +181,13 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
 
     if (!form.horaInicio) {
       setError('Selecciona un horario disponible antes de continuar.');
+      return;
+    }
+
+    if (conflicto) {
+      setError(
+        `Ya tienes una experiencia en ese horario: "${conflicto.destinoNombre}". Elige otro horario para continuar.`
+      );
       return;
     }
 
@@ -196,7 +250,12 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               type="submit"
               form="reserva-form"
               className="btn-primary"
-              disabled={submitting || !form.horaInicio || turnos.length === 0}
+              disabled={
+                submitting ||
+                !form.horaInicio ||
+                turnos.length === 0 ||
+                Boolean(conflicto)
+              }
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -245,6 +304,12 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
               </span>
             </div>
             <div className="flex justify-between py-1">
+              <span className="text-slate-500">Duración</span>
+              <span className="font-semibold text-slate-800">
+                {formatDuracion(duracionEnMinutos(success))}
+              </span>
+            </div>
+            <div className="flex justify-between py-1">
               <span className="text-slate-500">Personas</span>
               <span className="font-semibold text-slate-800">
                 {success.numeroAsistentes}
@@ -265,6 +330,38 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
           {disponibilidad?.aviso && (
             <Alert type="info">{disponibilidad.aviso}</Alert>
           )}
+
+          {conflicto && (
+            <Alert type="warning">
+              <p className="font-semibold">
+                Esta reserva se traslapa con otra experiencia tuya.
+              </p>
+              <p className="mt-1">
+                Ya tienes <strong>{conflicto.destinoNombre}</strong> el{' '}
+                {form.fechaReserva} de {rangoEnTexto(conflicto)}. La nueva
+                experiencia iría de {rangoEnTexto(candidato)}. Elige otro
+                horario o cancela la reserva anterior con al menos una semana
+                de anticipación.
+              </p>
+            </Alert>
+          )}
+
+          <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
+              Experiencia turística
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              {destino.descripcionExperiencia || destino.descripcion}
+            </p>
+            <p className="mt-2 text-xs font-semibold text-brand-700">
+              Duración estimada: {formatDuracion(destino.duracionMinutos)}
+              {rangoCandidato
+                ? ` · ${formatHora(
+                    horaDesdeMinutos(rangoCandidato.inicio)
+                  )} – ${formatHora(horaDesdeMinutos(rangoCandidato.fin))}`
+                : ''}
+            </p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -398,6 +495,12 @@ export default function ReservaModal({ open, destino, onClose, onCreated }) {
                 <span className="text-slate-500">Personas</span>
                 <span className="font-semibold text-slate-700">
                   {form.numeroAsistentes}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Duración de la experiencia</span>
+                <span className="font-semibold text-slate-700">
+                  {formatDuracion(destino.duracionMinutos)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-brand-100 pt-2">

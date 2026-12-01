@@ -21,6 +21,8 @@ const emptyForm = {
   estadoMexico: '',
   ciudadMunicipio: '',
   descripcion: '',
+  descripcionExperiencia: '',
+  duracionMinutos: '120',
   categoria: '',
   latitud: '',
   longitud: '',
@@ -41,6 +43,9 @@ function formDataDesdeDestino(destino) {
     estadoMexico: destino.estadoMexico ?? '',
     ciudadMunicipio: destino.ciudadMunicipio ?? '',
     descripcion: destino.descripcion ?? '',
+    descripcionExperiencia:
+      destino.descripcionExperiencia ?? destino.descripcion ?? '',
+    duracionMinutos: String(destino.duracionMinutos ?? 120),
     categoria: destino.categoria ?? '',
     latitud: String(destino.latitud ?? ''),
     longitud: String(destino.longitud ?? ''),
@@ -251,7 +256,7 @@ export default function DestinoFormModal({ open, destino, onClose, onSaved }) {
       open={open}
       onClose={onClose}
       title={isEditing ? 'Editar destino' : 'Nuevo destino'}
-      description="Gestiona los datos, la ubicación real, los horarios y las imágenes del destino."
+      description="Gestiona la experiencia, la ubicación real, los horarios y las imágenes del destino."
       size="xl"
       footer={
         <>
@@ -360,6 +365,49 @@ export default function DestinoFormModal({ open, destino, onClose, onSaved }) {
             placeholder="Describe los atractivos del destino..."
             required
           />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="descripcionExperiencia" className="label">
+              Descripción breve de la experiencia
+            </label>
+            <textarea
+              id="descripcionExperiencia"
+              name="descripcionExperiencia"
+              className="input min-h-[90px] resize-y"
+              value={form.descripcionExperiencia}
+              onChange={handleChange}
+              maxLength={500}
+              placeholder="Ej. Paseo en lancha por la laguna con parada para nadar"
+              required
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              Lo que el visitante hará durante la reserva (máximo 500 caracteres).
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="duracionMinutos" className="label">
+              Duración de la experiencia (minutos)
+            </label>
+            <input
+              id="duracionMinutos"
+              name="duracionMinutos"
+              type="number"
+              className="input"
+              min={15}
+              max={1440}
+              step={15}
+              value={form.duracionMinutos}
+              onChange={handleChange}
+              placeholder="180"
+              required
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              Entre 15 minutos y 24 horas. Se usa para detectar horarios que se traslapan.
+            </p>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">

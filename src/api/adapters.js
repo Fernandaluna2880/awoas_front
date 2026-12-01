@@ -123,6 +123,10 @@ export function normalizarDestino(destino = {}) {
     'capacidadPorTurno',
     'capacidad'
   );
+  const duracion = aNumero(
+    primeroDefinido(destino, 'duracionMinutos', 'duracion'),
+    120
+  );
 
   return {
     ...destino,
@@ -134,6 +138,15 @@ export function normalizarDestino(destino = {}) {
     ),
     ciudadMunicipio: texto(primeroDefinido(destino, 'ciudadMunicipio', 'ciudad', 'municipio')),
     descripcion: texto(destino.descripcion),
+    descripcionExperiencia: texto(
+      primeroDefinido(
+        destino,
+        'descripcionExperiencia',
+        'descripcionCorta',
+        'descripcion'
+      )
+    ),
+    duracionMinutos: duracion > 0 ? duracion : 120,
     categoria: texto(primeroDefinido(destino, 'categoria', 'category'), 'Sin categoría'),
     latitud: aNumero(primeroDefinido(destino, 'latitud', 'lat')),
     longitud: aNumero(primeroDefinido(destino, 'longitud', 'lng', 'lon')),
@@ -276,6 +289,7 @@ export function normalizarReserva(reserva = {}) {
     1
   );
   const total = aNumero(primeroDefinido(reserva, 'precioTotal', 'total'));
+  const duracion = aNumero(reserva.duracionMinutos, 120);
   const id = reserva.id;
 
   return {
@@ -287,8 +301,14 @@ export function normalizarReserva(reserva = {}) {
     numeroAsistentes: asistentes,
     numeroPersonas: asistentes,
     notasEspeciales: texto(primeroDefinido(reserva, 'notasEspeciales', 'notas')),
+    descripcionExperiencia: texto(reserva.descripcionExperiencia),
+    duracionMinutos: duracion > 0 ? duracion : 120,
     precioTotal: total,
     total,
+    montoReembolso: aNumero(
+      primeroDefinido(reserva, 'montoReembolso', 'reembolso'),
+      0
+    ),
     estado: texto(reserva.estado, 'PENDIENTE'),
     horaInicio: reserva.horaInicio ?? null,
     destinoImagen: reserva.destinoImagen
@@ -371,6 +391,10 @@ export function aDestinoPayload(formulario = {}) {
   const capacidad = aNumero(
     primeroDefinido(formulario, 'capacidadPorHorario', 'capacidad')
   );
+  const duracion = aNumero(
+    primeroDefinido(formulario, 'duracionMinutos', 'duracion'),
+    120
+  );
   const imagenPrincipal = texto(
     primeroDefinido(formulario, 'imagenPrincipal', 'imagenPrincipalUrl'),
     imagenes[0] ?? ''
@@ -381,6 +405,10 @@ export function aDestinoPayload(formulario = {}) {
     estadoMexico: texto(formulario.estadoMexico),
     ciudadMunicipio: texto(formulario.ciudadMunicipio),
     descripcion: texto(formulario.descripcion),
+    descripcionExperiencia: texto(
+      formulario.descripcionExperiencia || formulario.descripcion
+    ),
+    duracionMinutos: duracion > 0 ? duracion : 120,
     categoria: texto(formulario.categoria),
     latitud: aNumero(formulario.latitud),
     longitud: aNumero(formulario.longitud),

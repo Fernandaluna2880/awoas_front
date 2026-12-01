@@ -165,12 +165,12 @@ export default function Destinos() {
           </span>
 
           <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-            Descubre los destinos de{' '}
+            Descubre experiencias en{' '}
             <span className="text-brand-300">México</span> y reserva con el clima a tu favor.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-brand-50/80 sm:text-base">
-            Explora zonas arqueológicas, playas y paisajes naturales. Consulta temperatura,
-            humedad y viento antes de elegir tu próximo viaje.
+            Paseos en lancha, tours por museos y zonas arqueológicas, paisajes naturales:
+            cada experiencia incluye duración y descripción de lo que harás.
           </p>
 
           <div className="mt-8 max-w-xl">
