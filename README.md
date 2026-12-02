@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Logo de GeoTour" width="96" />
+</p>
+
 # GeoTour — Frontend + API
+
+![Vista previa de GeoTour](https://raw.githubusercontent.com/Fernandaluna2880/awoas_front/main/preview.png)
 
 Este repositorio contiene el **cliente web** de GeoTour. La API REST vive en el proyecto hermano [`../awoas_back`](../awoas_back). Ambos forman una sola aplicación full-stack.
 
