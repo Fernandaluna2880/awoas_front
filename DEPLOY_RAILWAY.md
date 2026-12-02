@@ -104,7 +104,7 @@ USER_PASSWORD=User123!
 UPLOADS_DIR=/data/uploads/destinos
 
 # Swagger
-OPENAPI_SERVER_URL=https://TU-BACKEND.up.railway.app
+OPENAPI_SERVER_URL=https://awoasback-production.up.railway.app
 OPENAPI_SERVER_DESCRIPTION=Servidor de producción
 ```
 
@@ -114,8 +114,8 @@ OPENAPI_SERVER_DESCRIPTION=Servidor de producción
 > idempotentes, así que es seguro dejarlos activos.
 
 4. Espera a que el deploy termine y verifica:
-   - `https://TU-BACKEND.up.railway.app/v3/api-docs`
-   - `https://TU-BACKEND.up.railway.app/swagger-ui.html`
+   - `https://awoasback-production.up.railway.app/v3/api-docs`
+   - `https://awoasback-production.up.railway.app/swagger-ui.html`
 
 ---
 
@@ -140,7 +140,7 @@ BACKEND_URL=https://awoas-back-production.up.railway.app
 
 1. Vuelve al servicio **backend → Variables** y actualiza:
    - `CORS_ALLOWED_ORIGINS=https://TU-FRONTEND.up.railway.app`
-   - `OPENAPI_SERVER_URL=https://TU-BACKEND.up.railway.app`
+   - `OPENAPI_SERVER_URL=https://awoasback-production.up.railway.app`
 2. Selecciona **Deploy → Redeploy** en el backend.
 3. (Opcional, recomendado) Persistencia de imágenes:
    - Backend → **Settings → Volumes → Add Volume**.
@@ -155,8 +155,8 @@ BACKEND_URL=https://awoas-back-production.up.railway.app
 | Prueba | URL esperada |
 | --- | --- |
 | Frontend | `https://TU-FRONTEND.up.railway.app` |
-| API docs | `https://TU-BACKEND.up.railway.app/v3/api-docs` |
-| Swagger | `https://TU-BACKEND.up.railway.app/swagger-ui.html` |
+| API docs | `https://awoasback-production.up.railway.app/v3/api-docs` |
+| Swagger | `https://awoasback-production.up.railway.app/swagger-ui.html` |
 | Health indirecto | `https://TU-FRONTEND.up.railway.app/api/v1/destinos` |
 
 En el navegador, el frontend debe cargar destinos y permitir login con
