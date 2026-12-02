@@ -9,3 +9,6 @@ npm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Guion local del video (no se publica)
+guion.md
