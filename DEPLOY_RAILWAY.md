@@ -54,7 +54,8 @@ Railway redepliega automáticamente en cada `push` a la rama conectada.
 4. Mantén el proyecto en el mismo *environment* (por defecto `production`).
 
 > Guarda el nombre exacto del servicio (`Postgres`). Se usa en la referencia
-> `${{ Postgres.DATABASE_PRIVATE_URL }}`.
+> `${{ Postgres.DATABASE_URL }}`. Si esa referencia no resuelve, copia el valor
+> literal de `DATABASE_URL` del servicio Postgres y pégalo en el backend.
 
 ---
 
@@ -69,7 +70,7 @@ Railway redepliega automáticamente en cada `push` a la rama conectada.
 SPRING_PROFILES_ACTIVE=prod
 
 # Base de datos (referencias al servicio Postgres de Railway)
-DATABASE_PRIVATE_URL=${{ Postgres.DATABASE_PRIVATE_URL }}
+DATABASE_URL=postgresql://postgres:TU_PASSWORD@postgres.railway.internal:5432/railway
 
 # En el PRIMER despliegue la BD está vacía: crear/actualizar esquema.
 # (prod usa validate/never por defecto; estos overrides permiten inicializar)
