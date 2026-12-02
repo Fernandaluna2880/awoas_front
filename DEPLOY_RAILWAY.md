@@ -53,8 +53,8 @@ Railway redepliega automáticamente en cada `push` a la rama conectada.
 3. **New → Database → Add PostgreSQL**. Se crea el servicio `Postgres`.
 4. Mantén el proyecto en el mismo *environment* (por defecto `production`).
 
-> Guarda el nombre exacto del servicio (`Postgres`). Se usa en las referencias
-> `${{Postgres.PGHOST}}`, etc.
+> Guarda el nombre exacto del servicio (`Postgres`). Se usa en la referencia
+> `${{ Postgres.DATABASE_PRIVATE_URL }}`.
 
 ---
 
@@ -62,16 +62,14 @@ Railway redepliega automáticamente en cada `push` a la rama conectada.
 
 1. **New → GitHub Repo → `awoas_back`**. Railway detecta el `Dockerfile`.
 2. En **Settings → Networking → Generate Domain**, genera el dominio público.
-   Cópialo, por ejemplo: `https://awoas-back-production.up.railway.app`.
+   Cópialo. En este proyecto es: `https://awoasback-production.up.railway.app`.
 3. En **Variables → Raw Editor**, pega y ajusta:
 
 ```env
 SPRING_PROFILES_ACTIVE=prod
 
 # Base de datos (referencias al servicio Postgres de Railway)
-SPRING_DATASOURCE_URL=jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
-SPRING_DATASOURCE_USERNAME=${{Postgres.PGUSER}}
-SPRING_DATASOURCE_PASSWORD=${{Postgres.PGPASSWORD}}
+DATABASE_PRIVATE_URL=${{ Postgres.DATABASE_PRIVATE_URL }}
 
 # En el PRIMER despliegue la BD está vacía: crear/actualizar esquema.
 # (prod usa validate/never por defecto; estos overrides permiten inicializar)
