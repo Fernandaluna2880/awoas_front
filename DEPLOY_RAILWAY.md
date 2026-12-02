@@ -77,11 +77,12 @@ DATABASE_URL=postgresql://postgres:TU_PASSWORD@postgres.railway.internal:5432/ra
 SPRING_JPA_HIBERNATE_DDL_AUTO=update
 SPRING_SQL_INIT_MODE=always
 
-# Seguridad (genera valores propios con: openssl rand -hex 32)
-JWT_SECRET_KEY=<openssl rand -hex 32>
+# Seguridad: genera DOS valores con `openssl rand -hex 32` y pégalos aquí.
+# Debe ser hexadecimal (0-9, a-f). NO pegues el comando ni los signos < >.
+JWT_SECRET_KEY=REEMPLAZA_CON_64_CARACTERES_HEX
 JWT_EXPIRATION_MS=86400000
 TWO_FACTOR_ISSUER=GeoTour
-TWO_FACTOR_ENCRYPTION_KEY=<openssl rand -hex 32>
+TWO_FACTOR_ENCRYPTION_KEY=REEMPLAZA_CON_64_CARACTERES_HEX
 TWO_FACTOR_CHALLENGE_MS=300000
 TWO_FACTOR_RECOVERY_CODES=8
 
@@ -106,6 +107,11 @@ UPLOADS_DIR=/data/uploads/destinos
 OPENAPI_SERVER_URL=https://awoasback-production.up.railway.app
 OPENAPI_SERVER_DESCRIPTION=Servidor de producción
 ```
+
+> ⚠️ **JWT_SECRET_KEY y TWO_FACTOR_ENCRYPTION_KEY:** ejecuta `openssl rand -hex 32`
+> y pega **solo la salida** (64 caracteres `0-9a-f`). Si pegas el texto
+> `<openssl rand -hex 32>` con los signos `< >`, la app falla con
+> `NumberFormatException: not a hexadecimal digit: "<"`.
 
 > **Importante:** `SPRING_JPA_HIBERNATE_DDL_AUTO=update` y
 > `SPRING_SQL_INIT_MODE=always` son necesarios en el primer arranque porque la base
